@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" fill="none">
+  <defs>
+    <linearGradient id="fgWarmBg" x1="0" y1="0" x2="1600" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6F3EC" />
+      <stop offset="55%" stop-color="#EFEAE0" />
+      <stop offset="100%" stop-color="#E7EFE9" />
+    </linearGradient>
+    <radialGradient id="fgSageGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1220 220) rotate(135) scale(520 380)">
+      <stop offset="0%" stop-color="#CFE2D8" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#CFE2D8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="fgOchreGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(300 720) rotate(25) scale(480 340)">
+      <stop offset="0%" stop-color="#EFE0C9" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="#EFE0C9" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#fgWarmBg)" />
+  <rect width="1600" height="900" fill="url(#fgSageGlow)" />
+  <rect width="1600" height="900" fill="url(#fgOchreGlow)" />
+
+  <path
+    d="M-80 620C220 510 470 590 760 470C1050 350 1320 220 1680 310"
+    stroke="#C9DACF"
+    stroke-width="2.5"
+    stroke-opacity="0.7"
+  />
+  <path
+    d="M-80 675C250 565 510 640 805 515C1100 390 1360 275 1680 360"
+    stroke="#D9CEBC"
+    stroke-width="2"
+    stroke-opacity="0.65"
+  />
+  <path
+    d="M-80 730C290 620 560 695 855 565C1150 435 1400 330 1680 410"
+    stroke="#C9DACF"
+    stroke-width="1.5"
+    stroke-opacity="0.55"
+  />
+</svg>

@@ -5,18 +5,30 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.get('/operator', requireRole('admin', 'operator'), (req, res) => {
+router.get(
+  '/operator',
+  requireRole('super_admin', 'admin', 'operator'),
+  (req, res) => {
+    res.status(200).json({
+      ok: true,
+      area: 'operator',
+      user: req.user.toJSON(),
+    });
+  }
+);
+
+router.get('/admin', requireRole('super_admin', 'admin'), (req, res) => {
   res.status(200).json({
     ok: true,
-    area: 'operator',
+    area: 'admin',
     user: req.user.toJSON(),
   });
 });
 
-router.get('/admin', requireRole('admin'), (req, res) => {
+router.get('/super-admin', requireRole('super_admin'), (req, res) => {
   res.status(200).json({
     ok: true,
-    area: 'admin',
+    area: 'super_admin',
     user: req.user.toJSON(),
   });
 });

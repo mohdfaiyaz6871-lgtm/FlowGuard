@@ -10,6 +10,11 @@ export default function CheckInPage() {
   const [options, setOptions] = useState(null);
   const [selectedServiceId, setSelectedServiceId] = useState('');
   const [ticket, setTicket] = useState(null);
+  const [queueMeta, setQueueMeta] = useState({
+    queuePosition: null,
+    ticketsAhead: 0,
+    liveEstimatedWaitMinutes: null,
+  });
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [refreshingTicket, setRefreshingTicket] = useState(false);
@@ -43,6 +48,11 @@ export default function CheckInPage() {
           `/api/v1/tickets/public/${encodeURIComponent(publicToken)}`
         );
         setTicket(data.ticket);
+        setQueueMeta({
+          queuePosition: data.queuePosition ?? null,
+          ticketsAhead: data.ticketsAhead ?? 0,
+          liveEstimatedWaitMinutes: data.liveEstimatedWaitMinutes ?? null,
+        });
       } catch (err) {
         if (!silent) {
           setError(
@@ -90,6 +100,11 @@ export default function CheckInPage() {
         body: { serviceId: selectedServiceId },
       });
       setTicket(data.ticket);
+      setQueueMeta({
+        queuePosition: data.queuePosition ?? null,
+        ticketsAhead: data.ticketsAhead ?? 0,
+        liveEstimatedWaitMinutes: data.ticket?.estimatedWaitMinutes ?? null,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create ticket');
     } finally {
@@ -191,13 +206,19 @@ export default function CheckInPage() {
             <div>
               <dt className="text-xs text-[#5E5A52]">Approx. wait</dt>
               <dd className="mt-0.5 font-mono font-semibold text-[#1D1B18]">
-                {ticket.estimatedWaitMinutes} min
+                {queueMeta.liveEstimatedWaitMinutes ??
+                  ticket.estimatedWaitMinutes}{' '}
+                min
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-[#5E5A52]">Daily sequence</dt>
+              <dt className="text-xs text-[#5E5A52]">Queue position</dt>
               <dd className="mt-0.5 font-mono font-semibold text-[#1D1B18]">
-                #{ticket.sequenceNumber}
+                {ticket.status === 'called' || ticket.status === 'serving'
+                  ? 'Your turn now'
+                  : queueMeta.queuePosition !== null
+                    ? `#${queueMeta.queuePosition} (${queueMeta.ticketsAhead} ahead)`
+                    : `#${ticket.sequenceNumber}`}
               </dd>
             </div>
             <div className="col-span-2 border-t border-[#E2DDD3] pt-2.5">

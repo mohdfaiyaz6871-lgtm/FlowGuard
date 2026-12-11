@@ -247,8 +247,12 @@ export async function createAllocatedTicket({ serviceId, user = null }) {
     .populate('counterId', 'name code status')
     .populate('serviceDayId', 'localDate status');
 
+  const queueSnapshot = await getTicketQueueSnapshot(createdTicket);
+
   return {
     ticket: populatedTicket,
+    queuePosition: queueSnapshot.queuePosition,
+    ticketsAhead: queueSnapshot.ticketsAhead,
     allocation: {
       counterId: selection.counter._id,
       workloadMinutes: selection.workloadMinutes,
@@ -256,4 +260,81 @@ export async function createAllocatedTicket({ serviceId, user = null }) {
       estimatedWaitMinutes: selection.estimatedWaitMinutes,
     },
   };
+}
+
+export function calculateTicketQueuePosition(
+  ticket,
+  counterTickets,
+  servicesById
+) {
+  if (!ticket) {
+    return { queuePosition: null, ticketsAhead: 0, estimatedWaitMinutes: 0 };
+  }
+
+  if (ticket.status === 'called' || ticket.status === 'serving') {
+    return { queuePosition: 0, ticketsAhead: 0, estimatedWaitMinutes: 0 };
+  }
+
+  if (ticket.status !== 'waiting') {
+    return { queuePosition: null, ticketsAhead: 0, estimatedWaitMinutes: 0 };
+  }
+
+  const selfId = toIdString(ticket._id);
+  const selfSkipped = Boolean(ticket.skippedAt);
+
+  const aheadTickets = counterTickets.filter((other) => {
+    if (toIdString(other._id) === selfId) return false;
+    if (other.status === 'serving' || other.status === 'called') return true;
+    if (other.status !== 'waiting') return false;
+
+    const otherSkipped = Boolean(other.skippedAt);
+    if (!selfSkipped) {
+      return !otherSkipped && other.sequenceNumber < ticket.sequenceNumber;
+    }
+    return !otherSkipped || other.sequenceNumber < ticket.sequenceNumber;
+  });
+
+  const workloadMinutes = aheadTickets.reduce((sum, item) => {
+    const svc = servicesById.get(toIdString(item.serviceId));
+    return sum + (Number(svc?.averageDurationMinutes) || 0);
+  }, 0);
+
+  return {
+    queuePosition: aheadTickets.length + 1,
+    ticketsAhead: aheadTickets.length,
+    estimatedWaitMinutes: Math.ceil(workloadMinutes),
+  };
+}
+
+export async function getTicketQueueSnapshot(ticket) {
+  if (!ticket || !ticket.counterId) {
+    return { queuePosition: null, ticketsAhead: 0, estimatedWaitMinutes: 0 };
+  }
+
+  if (ticket.status === 'called' || ticket.status === 'serving') {
+    return { queuePosition: 0, ticketsAhead: 0, estimatedWaitMinutes: 0 };
+  }
+
+  if (ticket.status !== 'waiting') {
+    return { queuePosition: null, ticketsAhead: 0, estimatedWaitMinutes: 0 };
+  }
+
+  const counterId = toIdString(ticket.counterId);
+  const serviceDayId = toIdString(ticket.serviceDayId);
+  const locationId = toIdString(ticket.locationId);
+
+  const [counterTickets, locationServices] = await Promise.all([
+    Ticket.find({
+      serviceDayId,
+      counterId,
+      status: { $in: ACTIVE_WORKLOAD_STATUSES },
+    }).select('_id serviceId status sequenceNumber skippedAt'),
+    Service.find({ locationId }).select('averageDurationMinutes'),
+  ]);
+
+  const servicesById = new Map(
+    locationServices.map((s) => [s._id.toString(), s])
+  );
+
+  return calculateTicketQueuePosition(ticket, counterTickets, servicesById);
 }

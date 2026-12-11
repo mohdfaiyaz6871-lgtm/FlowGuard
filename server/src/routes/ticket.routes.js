@@ -2,7 +2,10 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Service, Ticket } from '../models/index.js';
-import { createAllocatedTicket } from '../services/ticketAllocation.js';
+import {
+  createAllocatedTicket,
+  getTicketQueueSnapshot,
+} from '../services/ticketAllocation.js';
 import {
   populateTicketQuery,
   transitionTicket,
@@ -58,10 +61,14 @@ router.post('/', async (req, res, next) => {
     }
 
     const { serviceId } = req.body;
-    const { ticket } = await createAllocatedTicket({ serviceId });
+    const { ticket, queuePosition, ticketsAhead } = await createAllocatedTicket({
+      serviceId,
+    });
 
     res.status(201).json({
       ticket,
+      queuePosition,
+      ticketsAhead,
       estimateNote: 'Estimated wait times are approximate.',
     });
   } catch (err) {
@@ -85,8 +92,13 @@ router.get('/public/:token', async (req, res, next) => {
       throw new AppError(404, 'TICKET_NOT_FOUND', 'Ticket not found');
     }
 
+    const queueSnapshot = await getTicketQueueSnapshot(ticket);
+
     res.status(200).json({
       ticket,
+      queuePosition: queueSnapshot.queuePosition,
+      ticketsAhead: queueSnapshot.ticketsAhead,
+      liveEstimatedWaitMinutes: queueSnapshot.estimatedWaitMinutes,
       estimateNote: 'Estimated wait times are approximate.',
     });
   } catch (err) {
@@ -97,7 +109,7 @@ router.get('/public/:token', async (req, res, next) => {
 router.get(
   '/',
   requireAuth,
-  requireRole('admin', 'operator'),
+  requireRole('super_admin', 'admin', 'operator'),
   async (req, res, next) => {
     try {
       const { location, localDate, serviceDay } =
@@ -159,7 +171,7 @@ router.get(
 router.get(
   '/:id',
   requireAuth,
-  requireRole('admin', 'operator'),
+  requireRole('super_admin', 'admin', 'operator'),
   async (req, res, next) => {
     try {
       if (!mongoose.isValidObjectId(req.params.id)) {
@@ -190,7 +202,7 @@ for (const { path, action } of ACTION_ROUTES) {
   router.post(
     path,
     requireAuth,
-    requireRole('admin', 'operator'),
+    requireRole('super_admin', 'admin', 'operator'),
     async (req, res, next) => {
       try {
         const ticket = await transitionTicket({

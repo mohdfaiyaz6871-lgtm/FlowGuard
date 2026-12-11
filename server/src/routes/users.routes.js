@@ -9,9 +9,9 @@ import { resolveLocation } from '../utils/location.js';
 const router = Router();
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ALLOWED_ROLES = ['admin', 'operator'];
+const ALLOWED_ROLES = ['super_admin', 'admin', 'operator'];
 
-router.use(requireAuth, requireRole('admin'));
+router.use(requireAuth, requireRole('super_admin', 'admin'));
 
 function assertObjectId(id, label = 'user ID') {
   if (!mongoose.isValidObjectId(id)) {
@@ -58,7 +58,7 @@ function validateCreateUser(body) {
   if (!ALLOWED_ROLES.includes(role)) {
     details.push({
       field: 'role',
-      message: 'Role must be admin or operator',
+      message: 'Role must be super_admin, admin, or operator',
     });
   }
   if (typeof isActive !== 'boolean') {
@@ -98,7 +98,7 @@ function validateUpdateUser(body) {
     if (!ALLOWED_ROLES.includes(role)) {
       details.push({
         field: 'role',
-        message: 'Role must be admin or operator',
+        message: 'Role must be super_admin, admin, or operator',
       });
     } else {
       update.role = role;
@@ -146,9 +146,15 @@ function validateUpdateUser(body) {
 router.get('/', async (req, res, next) => {
   try {
     const location = await resolveLocation(req.user);
-    const users = await User.find({
+    const filter = {
       $or: [{ locationId: location._id }, { locationId: null }],
-    }).sort({ role: 1, name: 1 });
+    };
+
+    if (req.user.role === 'admin') {
+      filter.role = { $ne: 'super_admin' };
+    }
+
+    const users = await User.find(filter).sort({ role: 1, name: 1 });
 
     res.status(200).json({ users });
   } catch (err) {
@@ -162,6 +168,14 @@ router.post('/', async (req, res, next) => {
     const { name, email, password, role, isActive } = validateCreateUser(
       req.body
     );
+
+    if (req.user.role !== 'super_admin' && role !== 'operator') {
+      throw new AppError(
+        403,
+        'FORBIDDEN',
+        'Only a Super Admin can create Admin or Super Admin accounts'
+      );
+    }
 
     const passwordHash = await User.hashPassword(password);
     const user = await User.create({
@@ -211,34 +225,53 @@ router.patch('/:id', async (req, res, next) => {
       throw new AppError(404, 'USER_NOT_FOUND', 'Staff account not found');
     }
 
+    if (req.user.role !== 'super_admin') {
+      if (targetUser.role !== 'operator') {
+        throw new AppError(
+          403,
+          'FORBIDDEN',
+          'Only a Super Admin can modify Admin or Super Admin accounts'
+        );
+      }
+      if (update.role && update.role !== 'operator') {
+        throw new AppError(
+          403,
+          'FORBIDDEN',
+          'Only a Super Admin can promote accounts to Admin or Super Admin'
+        );
+      }
+    }
+
     const isSelf = targetUser._id.equals(req.user._id);
     if (
       isSelf &&
-      ((update.role && update.role !== 'admin') || update.isActive === false)
+      ((update.role && update.role !== targetUser.role) ||
+        update.isActive === false)
     ) {
       throw new AppError(
         409,
         'CANNOT_MODIFY_OWN_PRIVILEGES',
-        'You cannot demote or deactivate your own admin account'
+        'You cannot demote or deactivate your own account'
       );
     }
 
-    const wouldStopBeingActiveAdmin =
-      targetUser.role === 'admin' &&
+    const wouldStopBeingActiveSuperAdmin =
+      targetUser.role === 'super_admin' &&
       targetUser.isActive &&
-      ((update.role && update.role !== 'admin') || update.isActive === false);
+      ((update.role && update.role !== 'super_admin') ||
+        update.isActive === false);
 
-    if (wouldStopBeingActiveAdmin) {
-      const otherActiveAdmins = await User.countDocuments({
+    if (wouldStopBeingActiveSuperAdmin) {
+      const otherActiveSuperAdmins = await User.countDocuments({
         _id: { $ne: targetUser._id },
-        role: 'admin',
+        role: 'super_admin',
         isActive: true,
       });
-      if (otherActiveAdmins === 0) {
+      if (otherActiveSuperAdmins === 0) {
         throw new AppError(
           409,
-          'LAST_ADMIN_REQUIRED',
-          'At least one active admin account is required'
+          'LAST_SUPER_ADMIN_REQUIRED',
+          'At least one active Super Admin account is required'
         );
       }
     }

@@ -9,6 +9,7 @@ import CounterWorkspacePage from './pages/CounterWorkspacePage.jsx';
 import HealthPage from './pages/HealthPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import QueueBoardPage from './pages/QueueBoardPage.jsx';
+import SuperAdminPage from './pages/SuperAdminPage.jsx';
 
 function normalizePath(pathname) {
   if (!pathname || pathname === '/') return '/';
@@ -50,9 +51,13 @@ function AppShell() {
   // Redirect legacy /staff path to the role-specific home
   useEffect(() => {
     if (path === '/staff' && isAuthenticated && user) {
-      navigate(user.role === 'admin' ? '/admin' : '/workspace', {
-        replace: true,
-      });
+      const target =
+        user.role === 'super_admin'
+          ? '/super-admin'
+          : user.role === 'admin'
+            ? '/admin'
+            : '/workspace';
+      navigate(target, { replace: true });
     }
   }, [path, isAuthenticated, user, navigate]);
 
@@ -75,7 +80,7 @@ function AppShell() {
   } else if (path === '/workspace') {
     content = (
       <ProtectedRoute
-        allowedRoles={['admin', 'operator']}
+        allowedRoles={['super_admin', 'admin', 'operator']}
         onNavigate={navigate}
       >
         <CounterWorkspacePage />
@@ -83,17 +88,28 @@ function AppShell() {
     );
   } else if (path === '/admin') {
     content = (
-      <ProtectedRoute allowedRoles={['admin']} onNavigate={navigate}>
+      <ProtectedRoute
+        allowedRoles={['super_admin', 'admin']}
+        onNavigate={navigate}
+      >
         <AdminPage onNavigate={navigate} />
+      </ProtectedRoute>
+    );
+  } else if (path === '/super-admin') {
+    content = (
+      <ProtectedRoute allowedRoles={['super_admin']} onNavigate={navigate}>
+        <SuperAdminPage onNavigate={navigate} />
       </ProtectedRoute>
     );
   } else if (path === '/staff') {
     content = (
       <ProtectedRoute
-        allowedRoles={['admin', 'operator']}
+        allowedRoles={['super_admin', 'admin', 'operator']}
         onNavigate={navigate}
       >
-        {user?.role === 'admin' ? (
+        {user?.role === 'super_admin' ? (
+          <SuperAdminPage onNavigate={navigate} />
+        ) : user?.role === 'admin' ? (
           <AdminPage onNavigate={navigate} />
         ) : (
           <CounterWorkspacePage />
@@ -106,10 +122,14 @@ function AppShell() {
     path === '/board' ||
     path === '/workspace' ||
     path === '/admin' ||
+    path === '/super-admin' ||
     path === '/staff';
 
   const isStaffRoute =
-    path === '/workspace' || path === '/admin' || path === '/staff';
+    path === '/workspace' ||
+    path === '/admin' ||
+    path === '/super-admin' ||
+    path === '/staff';
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#F6F3EC] text-[#1D1B18]">
@@ -122,9 +142,11 @@ function AppShell() {
             onClick={() =>
               navigate(
                 isAuthenticated
-                  ? user?.role === 'admin'
-                    ? '/admin'
-                    : '/workspace'
+                  ? user?.role === 'super_admin'
+                    ? '/super-admin'
+                    : user?.role === 'admin'
+                      ? '/admin'
+                      : '/workspace'
                   : '/check-in'
               )
             }
@@ -160,7 +182,16 @@ function AppShell() {
               </>
             ) : (
               <>
-                {user?.role === 'admin' && (
+                {user?.role === 'super_admin' && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/super-admin')}
+                    className={navLinkClass(path === '/super-admin')}
+                  >
+                    Super Admin
+                  </button>
+                )}
+                {(user?.role === 'super_admin' || user?.role === 'admin') && (
                   <button
                     type="button"
                     onClick={() => navigate('/admin')}
@@ -195,7 +226,11 @@ function AppShell() {
                   <span className="hidden text-xs text-[#5E5A52] md:inline">
                     {user?.name}{' '}
                     <span className="rounded bg-[#EDE8DD] px-1.5 py-0.5 text-[11px] font-semibold text-[#1D1B18]">
-                      {user?.role === 'admin' ? 'Admin' : 'Staff'}
+                      {user?.role === 'super_admin'
+                        ? 'Super Admin'
+                        : user?.role === 'admin'
+                          ? 'Admin'
+                          : 'Staff'}
                     </span>
                   </span>
                   <button

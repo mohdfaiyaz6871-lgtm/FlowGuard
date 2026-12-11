@@ -27,7 +27,7 @@ Real-time queue management and counter allocation MVP built with React, Vite, Ta
    ```
    Set a strong `JWT_SECRET` in `server/.env` (and optional `SEED_ADMIN_PASSWORD` / `SEED_OPERATOR_PASSWORD`).
 
-3. Seed demo data (1 location, 3 services, 3 counters, admin + operator accounts, today's open service day, and 6 multi-state tickets):
+3. Seed demo data (1 location, 3 services, 3 counters, super_admin + admin + operator accounts, today's open service day, and 6 multi-state tickets):
    ```bash
    npm run seed
    ```
@@ -36,12 +36,18 @@ Real-time queue management and counter allocation MVP built with React, Vite, Ta
    ```bash
    npm run dev
    ```
+   - Customer Check-In: `http://localhost:5173/check-in` (or `/`)
    - Public Queue Board: `http://localhost:5173/board`
-   - Customer Check-In: `http://localhost:5173/check-in`
-   - Staff Login: `http://localhost:5173/login` (`admin@flowguard.local` / `operator@flowguard.local`)
-   - Staff Dashboard: `http://localhost:5173/staff`
-   - Counter Workspace: `http://localhost:5173/workspace`
-   - Health Check: `http://localhost:5173/` (`GET /api/v1/health`)
+   - Staff Login: `http://localhost:5173/login` (`superadmin@flowguard.local` / `admin@flowguard.local` / `operator@flowguard.local`)
+   - Super Admin Console: `http://localhost:5173/super-admin`
+   - Admin Operations Console: `http://localhost:5173/admin`
+   - Counter Desk: `http://localhost:5173/workspace`
+   - Health Check: `http://localhost:5173/health` (`GET /api/v1/health`)
+
+## Documentation
+
+- [Project Plan & Architecture](docs/PROJECT_PLAN.md)
+- [Deployment Guide (Vercel + Render + MongoDB Atlas)](docs/DEPLOYMENT.md)
 
 ## Safe Demo Reset
 

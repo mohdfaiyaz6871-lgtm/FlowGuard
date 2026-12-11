@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   calculateCounterWorkload,
+  calculateTicketQueuePosition,
   formatTicketCode,
   parseCounterNumber,
   selectBestCounter,
@@ -237,4 +238,51 @@ test('calculateCounterWorkload and formatTicketCode work as expected', () => {
   assert.equal(formatTicketCode('g', 1), 'G-001');
   assert.equal(formatTicketCode('A', 42), 'A-042');
   assert.equal(formatTicketCode('D', 1005), 'D-1005');
+});
+
+test('calculateTicketQueuePosition accounts for serving, called, waiting, and skipped tickets ahead', () => {
+  const servicesById = makeServicesMap([
+    { _id: 'svc-g', averageDurationMinutes: 8 },
+    { _id: 'svc-a', averageDurationMinutes: 15 },
+  ]);
+
+  const tServing = {
+    _id: 't1',
+    serviceId: 'svc-a',
+    status: 'serving',
+    sequenceNumber: 1,
+    skippedAt: null,
+  };
+  const tWaitingNext = {
+    _id: 't2',
+    serviceId: 'svc-g',
+    status: 'waiting',
+    sequenceNumber: 2,
+    skippedAt: null,
+  };
+  const tSkippedEarlier = {
+    _id: 't0',
+    serviceId: 'svc-g',
+    status: 'waiting',
+    sequenceNumber: 0,
+    skippedAt: '2026-12-11T10:00:00.000Z',
+  };
+  const counterTickets = [tServing, tWaitingNext, tSkippedEarlier];
+
+  assert.deepEqual(
+    calculateTicketQueuePosition(tServing, counterTickets, servicesById),
+    { queuePosition: 0, ticketsAhead: 0, estimatedWaitMinutes: 0 }
+  );
+
+  // tWaitingNext (unskipped) is behind tServing only (ahead of tSkippedEarlier)
+  assert.deepEqual(
+    calculateTicketQueuePosition(tWaitingNext, counterTickets, servicesById),
+    { queuePosition: 2, ticketsAhead: 1, estimatedWaitMinutes: 15 }
+  );
+
+  // tSkippedEarlier is behind both tServing (15m) and tWaitingNext (8m)
+  assert.deepEqual(
+    calculateTicketQueuePosition(tSkippedEarlier, counterTickets, servicesById),
+    { queuePosition: 3, ticketsAhead: 2, estimatedWaitMinutes: 23 }
+  );
 });

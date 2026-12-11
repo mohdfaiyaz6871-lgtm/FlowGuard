@@ -1,9 +1,11 @@
 import cors from 'cors';
 import express from 'express';
+import { parseAllowedOrigins } from './config/env.js';
 import authRoutes from './routes/auth.routes.js';
 import boardRoutes from './routes/board.routes.js';
 import counterRoutes from './routes/counter.routes.js';
 import healthRoutes from './routes/health.routes.js';
+import locationRoutes from './routes/location.routes.js';
 import serviceRoutes from './routes/service.routes.js';
 import serviceDayRoutes from './routes/serviceDay.routes.js';
 import staffRoutes from './routes/staff.routes.js';
@@ -13,19 +15,29 @@ import { AppError, formatErrorResponse } from './utils/errors.js';
 
 export function createApp({ clientOrigin }) {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(
     cors({
-      origin: clientOrigin,
+      origin: parseAllowedOrigins(clientOrigin),
       credentials: true,
     })
   );
   app.use(express.json());
 
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      status: 'ok',
+      service: 'flowguard-server',
+      health: '/api/v1/health',
+    });
+  });
+
   app.use('/api/v1/health', healthRoutes);
   app.use('/api/v1/board', boardRoutes);
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/staff', staffRoutes);
+  app.use('/api/v1/location', locationRoutes);
   app.use('/api/v1/services', serviceRoutes);
   app.use('/api/v1/counters', counterRoutes);
   app.use('/api/v1/service-days', serviceDayRoutes);

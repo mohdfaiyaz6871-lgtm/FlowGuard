@@ -11,6 +11,9 @@ export function createStaffSocket(token) {
     auth: { token },
     autoConnect: true,
     reconnection: true,
+    forceNew: true,
+    transports: ['websocket', 'polling'],
+    withCredentials: true,
   });
 }
 
@@ -18,5 +21,8 @@ export function createBoardSocket() {
   return io(getNamespaceUrl('/board'), {
     autoConnect: true,
     reconnection: true,
+    forceNew: true,
+    transports: ['websocket', 'polling'],
+    withCredentials: true,
   });
 }

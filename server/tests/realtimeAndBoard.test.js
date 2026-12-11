@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { parseAllowedOrigins } from '../src/config/env.js';
 import { buildPublicBoardSnapshot } from '../src/services/publicBoard.js';
 import {
   boardLocationRoom,
@@ -74,4 +75,17 @@ test('buildPublicBoardSnapshot exposes only ticket numbers and counter names wit
   assert.deepEqual(snapshot.waiting, [
     { ticketNumber: 'G-003', counterName: 'Counter 1', status: 'waiting' },
   ]);
+});
+
+test('parseAllowedOrigins trims trailing slashes and supports comma-separated origins', () => {
+  assert.equal(
+    parseAllowedOrigins('https://flowguard.vercel.app/'),
+    'https://flowguard.vercel.app'
+  );
+  assert.deepEqual(
+    parseAllowedOrigins(
+      'https://flowguard.vercel.app/, https://preview.flowguard.vercel.app'
+    ),
+    ['https://flowguard.vercel.app', 'https://preview.flowguard.vercel.app']
+  );
 });

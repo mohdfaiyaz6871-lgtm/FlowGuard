@@ -17,6 +17,10 @@ dotenv.config({ path: path.resolve(import.meta.dirname, '../../.env') });
 const MONGODB_URI =
   process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/flowguard';
 
+const SUPERADMIN_EMAIL =
+  process.env.SEED_SUPERADMIN_EMAIL || 'superadmin@flowguard.local';
+const SUPERADMIN_PASSWORD =
+  process.env.SEED_SUPERADMIN_PASSWORD || 'SuperAdmin1234!';
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@flowguard.local';
 const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'Admin1234!';
 const OPERATOR_EMAIL =
@@ -94,10 +98,26 @@ async function seed() {
 
   const [generalService, accountService, documentService] = services;
 
-  const [adminHash, operatorHash] = await Promise.all([
+  const [superAdminHash, adminHash, operatorHash] = await Promise.all([
+    User.hashPassword(SUPERADMIN_PASSWORD),
     User.hashPassword(ADMIN_PASSWORD),
     User.hashPassword(OPERATOR_PASSWORD),
   ]);
+
+  const superAdmin = await User.findOneAndUpdate(
+    { email: SUPERADMIN_EMAIL.toLowerCase() },
+    {
+      $set: {
+        name: 'FlowGuard Super Admin',
+        email: SUPERADMIN_EMAIL.toLowerCase(),
+        passwordHash: superAdminHash,
+        role: 'super_admin',
+        locationId: location._id,
+        isActive: true,
+      },
+    },
+    { upsert: true, new: true, runValidators: true }
+  );
 
   const admin = await User.findOneAndUpdate(
     { email: ADMIN_EMAIL.toLowerCase() },
@@ -344,7 +364,7 @@ async function seed() {
       name: c.name,
       status: c.status,
     })),
-    users: [admin.toJSON(), operator.toJSON()].map((u) => ({
+    users: [superAdmin.toJSON(), admin.toJSON(), operator.toJSON()].map((u) => ({
       name: u.name,
       email: u.email,
       role: u.role,

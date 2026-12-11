@@ -11,7 +11,7 @@ router.use(requireAuth);
 
 router.get(
   '/current',
-  requireRole('admin', 'operator'),
+  requireRole('super_admin', 'admin', 'operator'),
   async (req, res, next) => {
     try {
       const { location, localDate, serviceDay, isOpen } =
@@ -34,7 +34,7 @@ router.get(
   }
 );
 
-router.post('/open', requireRole('admin'), async (req, res, next) => {
+router.post('/open', requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
     const { location, localDate, serviceDay } = await getCurrentServiceDayState(
       req.user
@@ -118,7 +118,7 @@ router.post('/open', requireRole('admin'), async (req, res, next) => {
   }
 });
 
-router.post('/close', requireRole('admin'), async (req, res, next) => {
+router.post('/close', requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
     const { location, localDate, serviceDay } = await getCurrentServiceDayState(
       req.user

@@ -122,7 +122,8 @@ export default function CounterWorkspacePage() {
   const selectedCounter = counters.find((c) => c._id === selectedCounterId);
   const canOperateCounter =
     selectedCounter &&
-    (user.role === 'admin' ||
+    (user.role === 'super_admin' ||
+      user.role === 'admin' ||
       !selectedCounter.assignedOperatorId ||
       selectedCounter.assignedOperatorId._id === user._id);
 

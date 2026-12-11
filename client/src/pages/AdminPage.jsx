@@ -431,6 +431,26 @@ export default function AdminPage({ onNavigate }) {
                         >
                           Open desk
                         </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            runAction(
+                              `del-ctr-${counter._id}`,
+                              () =>
+                                apiRequest(`/api/v1/counters/${counter._id}`, {
+                                  method: 'DELETE',
+                                  token,
+                                }),
+                              `${counter.name} updated.`
+                            )
+                          }
+                          className="rounded-lg border border-[#E8C2B9] bg-[#FCEEEA] px-3 py-1.5 text-xs font-semibold text-[#8B2D20] transition hover:bg-[#F7DFD9] disabled:opacity-50"
+                        >
+                          {busyKey === `del-ctr-${counter._id}`
+                            ? 'Working...'
+                            : 'Remove'}
+                        </button>
                       </div>
                     </div>
                   );
@@ -496,7 +516,13 @@ export default function AdminPage({ onNavigate }) {
                     .filter((u) => u.isActive)
                     .map((u) => (
                       <option key={u._id} value={u._id}>
-                        {u.name} ({u.role === 'admin' ? 'Admin' : 'Staff'})
+                        {u.name} (
+                        {u.role === 'super_admin'
+                          ? 'Super Admin'
+                          : u.role === 'admin'
+                            ? 'Admin'
+                            : 'Staff'}
+                        )
                       </option>
                     ))}
                 </select>
@@ -681,7 +707,9 @@ export default function AdminPage({ onNavigate }) {
               Staff Accounts & Permissions
             </h2>
             <p className="mt-1 text-sm text-[#5E5A52]">
-              Create staff accounts and assign Admin or counter Staff authority.
+              {user.role === 'super_admin'
+                ? 'Manage Admin and counter Staff accounts.'
+                : 'Create and manage counter Staff accounts. Admin roles are managed by Super Admin.'}
             </p>
           </div>
 
@@ -692,6 +720,9 @@ export default function AdminPage({ onNavigate }) {
               {staffUsers.map((account) => {
                 const isSelf = account._id === user._id;
                 const isAdminRole = account.role === 'admin';
+                const canManageAccount =
+                  !isSelf &&
+                  (user.role === 'super_admin' || account.role === 'operator');
                 return (
                   <li
                     key={account._id}
@@ -732,31 +763,33 @@ export default function AdminPage({ onNavigate }) {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <select
-                        aria-label={`Role for ${account.name}`}
-                        value={account.role}
-                        disabled={isBusy || isSelf}
-                        onChange={(e) =>
-                          runAction(
-                            `role-${account._id}`,
-                            () =>
-                              apiRequest(`/api/v1/users/${account._id}`, {
-                                method: 'PATCH',
-                                body: { role: e.target.value },
-                                token,
-                              }),
-                            `Updated ${account.name} to ${e.target.value === 'admin' ? 'Admin' : 'Staff'}.`
-                          )
-                        }
-                        className="rounded-lg border border-[#D8D2C6] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1D1B18] disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <option value="operator">Staff</option>
-                        <option value="admin">Admin</option>
-                      </select>
+                      {user.role === 'super_admin' && (
+                        <select
+                          aria-label={`Role for ${account.name}`}
+                          value={account.role}
+                          disabled={isBusy || !canManageAccount}
+                          onChange={(e) =>
+                            runAction(
+                              `role-${account._id}`,
+                              () =>
+                                apiRequest(`/api/v1/users/${account._id}`, {
+                                  method: 'PATCH',
+                                  body: { role: e.target.value },
+                                  token,
+                                }),
+                              `Updated ${account.name} to ${e.target.value === 'admin' ? 'Admin' : 'Staff'}.`
+                            )
+                          }
+                          className="rounded-lg border border-[#D8D2C6] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1D1B18] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <option value="operator">Staff</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                      )}
 
                       <button
                         type="button"
-                        disabled={isBusy || isSelf}
+                        disabled={isBusy || !canManageAccount}
                         onClick={() =>
                           runAction(
                             `active-${account._id}`,
@@ -793,7 +826,7 @@ export default function AdminPage({ onNavigate }) {
                       name: staffName,
                       email: staffEmail,
                       password: staffPassword,
-                      role: staffRole,
+                      role: user.role === 'super_admin' ? staffRole : 'operator',
                     },
                     token,
                   });
@@ -837,12 +870,15 @@ export default function AdminPage({ onNavigate }) {
                 className="rounded-xl border border-[#D8D2C6] bg-white px-3 py-2 text-sm text-[#1D1B18] placeholder-[#948E82] focus:border-[#1F5E4B] focus:outline-none"
               />
               <select
-                value={staffRole}
+                value={user.role === 'super_admin' ? staffRole : 'operator'}
+                disabled={user.role !== 'super_admin'}
                 onChange={(e) => setStaffRole(e.target.value)}
-                className="rounded-xl border border-[#D8D2C6] bg-white px-3 py-2 text-sm text-[#1D1B18] focus:border-[#1F5E4B] focus:outline-none"
+                className="rounded-xl border border-[#D8D2C6] bg-white px-3 py-2 text-sm text-[#1D1B18] focus:border-[#1F5E4B] focus:outline-none disabled:opacity-75"
               >
                 <option value="operator">Staff (Counter Desk)</option>
-                <option value="admin">Admin (Full Access)</option>
+                {user.role === 'super_admin' && (
+                  <option value="admin">Admin (Operations)</option>
+                )}
               </select>
             </div>
             <div className="mt-3 flex justify-end">

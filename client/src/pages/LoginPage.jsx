@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import BrandLogo from '../components/BrandLogo.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
+function getHomeForRole(role) {
+  if (role === 'super_admin') return '/super-admin';
+  if (role === 'admin') return '/admin';
+  return '/workspace';
+}
+
 export default function LoginPage({ onNavigate }) {
   const { user, login, isAuthenticated, loading } = useAuth();
   const [email, setEmail] = useState('');
@@ -11,7 +17,7 @@ export default function LoginPage({ onNavigate }) {
 
   useEffect(() => {
     if (!loading && isAuthenticated && user) {
-      onNavigate(user.role === 'admin' ? '/admin' : '/workspace', {
+      onNavigate(getHomeForRole(user.role), {
         replace: true,
       });
     }
@@ -30,7 +36,7 @@ export default function LoginPage({ onNavigate }) {
     setSubmitting(true);
     try {
       const signedInUser = await login(trimmedEmail, password);
-      onNavigate(signedInUser.role === 'admin' ? '/admin' : '/workspace', {
+      onNavigate(getHomeForRole(signedInUser.role), {
         replace: true,
       });
     } catch (err) {

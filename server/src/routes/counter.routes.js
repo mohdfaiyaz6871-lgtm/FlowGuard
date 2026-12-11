@@ -166,7 +166,7 @@ async function validateCounterInput(body, locationId, { partial = false } = {}) 
   return update;
 }
 
-router.get('/', requireRole('admin', 'operator'), async (req, res, next) => {
+router.get('/', requireRole('super_admin', 'admin', 'operator'), async (req, res, next) => {
   try {
     const { location, serviceDay } = await getCurrentServiceDayState(req.user);
     const filter = { locationId: location._id };
@@ -229,7 +229,7 @@ router.get('/', requireRole('admin', 'operator'), async (req, res, next) => {
   }
 });
 
-router.post('/', requireRole('admin'), async (req, res, next) => {
+router.post('/', requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
     const location = await resolveLocation(req.user);
     const input = await validateCounterInput(req.body, location._id, {
@@ -264,7 +264,7 @@ router.post('/', requireRole('admin'), async (req, res, next) => {
   }
 });
 
-router.patch('/:id', requireRole('admin'), async (req, res, next) => {
+router.patch('/:id', requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
     assertObjectId(req.params.id, 'counter ID');
     const location = await resolveLocation(req.user);
@@ -308,7 +308,7 @@ router.patch('/:id', requireRole('admin'), async (req, res, next) => {
 
 router.patch(
   '/:id/availability',
-  requireRole('admin', 'operator'),
+  requireRole('super_admin', 'admin', 'operator'),
   async (req, res, next) => {
     try {
       assertObjectId(req.params.id, 'counter ID');
@@ -367,7 +367,7 @@ router.patch(
 
 router.post(
   '/:id/call-next',
-  requireRole('admin', 'operator'),
+  requireRole('super_admin', 'admin', 'operator'),
   async (req, res, next) => {
     try {
       const ticket = await callNextTicketForCounter({
@@ -381,7 +381,7 @@ router.post(
   }
 );
 
-router.delete('/:id', requireRole('admin'), async (req, res, next) => {
+router.delete('/:id', requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
     assertObjectId(req.params.id, 'counter ID');
     const location = await resolveLocation(req.user);

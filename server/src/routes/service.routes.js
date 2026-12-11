@@ -88,7 +88,7 @@ function validateServiceInput(body, { partial = false } = {}) {
   return update;
 }
 
-router.get('/', requireRole('admin', 'operator'), async (req, res, next) => {
+router.get('/', requireRole('super_admin', 'admin', 'operator'), async (req, res, next) => {
   try {
     const location = await resolveLocation(req.user);
     const filter = { locationId: location._id };
@@ -116,7 +116,7 @@ router.get('/', requireRole('admin', 'operator'), async (req, res, next) => {
   }
 });
 
-router.post('/', requireRole('admin'), async (req, res, next) => {
+router.post('/', requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
     const location = await resolveLocation(req.user);
     const input = validateServiceInput(req.body, { partial: false });
@@ -149,7 +149,7 @@ router.post('/', requireRole('admin'), async (req, res, next) => {
   }
 });
 
-router.patch('/:id', requireRole('admin'), async (req, res, next) => {
+router.patch('/:id', requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
     assertObjectId(req.params.id, 'service ID');
     const location = await resolveLocation(req.user);
@@ -188,7 +188,7 @@ router.patch('/:id', requireRole('admin'), async (req, res, next) => {
   }
 });
 
-router.delete('/:id', requireRole('admin'), async (req, res, next) => {
+router.delete('/:id', requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
     assertObjectId(req.params.id, 'service ID');
     const location = await resolveLocation(req.user);

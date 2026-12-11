@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
-import { getJwtConfig } from '../config/env.js';
+import { getJwtConfig, parseAllowedOrigins } from '../config/env.js';
 import { Location, User } from '../models/index.js';
 import { resolveLocation } from '../utils/location.js';
 
@@ -71,7 +71,7 @@ export function isAuthorizedForLocationRoom(user, resolvedLocationId, requestedL
 export function createSocketServer(httpServer, { clientOrigin }) {
   const io = new Server(httpServer, {
     cors: {
-      origin: clientOrigin,
+      origin: parseAllowedOrigins(clientOrigin),
       credentials: true,
     },
   });

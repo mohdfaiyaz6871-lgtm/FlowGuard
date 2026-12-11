@@ -47,7 +47,7 @@ Real-time queue management and counter allocation MVP built with React, Vite, Ta
 ## Documentation
 
 - [Project Plan & Architecture](docs/PROJECT_PLAN.md)
-- [Deployment Guide (Vercel + Render + MongoDB Atlas)](docs/DEPLOYMENT.md)
+- [Deployment Guide (Vercel + Render + MongoDB Atlas)](DEPLOYMENT.md)
 
 ## Safe Demo Reset
 
